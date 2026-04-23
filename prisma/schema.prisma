@@ -1,0 +1,197 @@
+// ---------------------------------------------------------------------------
+// Schéma Prisma — API AuthifyMe Pay
+// ---------------------------------------------------------------------------
+// Modélisation métier d'un cabinet de recrutement spécialisé Paie / RH / SIRH.
+//
+// Provider : SQLite (développement local). La migration vers PostgreSQL sera
+// triviale en production (changer `provider`, l'URL, et convertir les
+// champs "String documentés en commentaire" en vrais `enum` Prisma).
+//
+// NOTE IMPORTANTE sur les "enums" :
+//   SQLite ne supporte pas les enums natifs via Prisma. On utilise donc des
+//   champs String contraints au niveau applicatif via :
+//     - les constantes JS partagées (src/constants/enums.js)
+//     - la validation Zod à l'entrée de l'API
+//   Les valeurs autorisées sont documentées en commentaire au-dessus de
+//   chaque champ concerné.
+// ---------------------------------------------------------------------------
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------------------
+// User : compte utilisateur de l'application.
+// Peut être lié à UN profil Candidate OU UN profil Company (1-1 optionnel).
+// `passwordHash` est null pour les users auto-créés lors d'un booking invité.
+// ---------------------------------------------------------------------------
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String?
+  role         String   // "ADMIN" | "CANDIDATE" | "COMPANY"
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  candidate    Candidate?
+  company      Company?
+  appointments Appointment[]
+}
+
+// ---------------------------------------------------------------------------
+// Candidate : profil candidat inscrit auprès du cabinet.
+// Peut exister SANS User (candidature spontanée sans création de compte).
+// RGPD : stockage conditionné à un consentement explicite et daté.
+// ---------------------------------------------------------------------------
+model Candidate {
+  id                 String   @id @default(cuid())
+  userId             String?  @unique
+  user               User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  firstName          String
+  lastName           String
+  phone              String
+  roleType           String   // "PAIE" | "RH" | "SIRH" | "OTHER"
+  experienceYears    Int
+
+  salaryExpectedMin  Int?
+  salaryExpectedMax  Int?
+  salaryRangeRaw     String?  // texte brut saisi (ex : "55-70 k€ annuel brut")
+
+  workMode           String   // "ONSITE" | "HYBRID" | "REMOTE" | "FLEX"
+  locationPreference String?  // texte libre (ex : "Paris, IDF, Lyon")
+  availability       String   // "IMMEDIATE" | "ONE_MONTH" | "TWO_MONTHS" | "THREE_MONTHS" | "ON_OPPORTUNITY"
+
+  linkedin           String?
+  pitch              String?  // présentation libre (~5 lignes)
+  currentPosition    String?  // poste actuel ou recherché
+  contractTypes      String?  // CSV : "CDI, Freelance"
+  levels             String?  // CSV : "Sénior, Manager"
+
+  cvUrl              String?  // chemin relatif vers le fichier uploadé
+  cvParsedData       Json?    // extraction IA (étape future)
+
+  consentRgpd        Boolean  // obligatoirement true pour stocker le profil
+  consentDate        DateTime
+
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  applications       JobApplication[]
+}
+
+// ---------------------------------------------------------------------------
+// Company : entreprise cliente qui recrute via le cabinet.
+// Peut exister SANS User (saisie manuelle par l'administrateur).
+// ---------------------------------------------------------------------------
+model Company {
+  id           String   @id @default(cuid())
+  userId       String?  @unique
+  user         User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  companyName  String
+  siret        String?
+  sector       String?
+
+  contactName  String
+  contactPhone String
+
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  jobs         Job[]
+}
+
+// ---------------------------------------------------------------------------
+// Job : offre d'emploi publiée par une entreprise cliente.
+// ---------------------------------------------------------------------------
+model Job {
+  id                 String   @id @default(cuid())
+  companyId          String
+  company            Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  title              String
+  description        String
+  roleType           String   // "PAIE" | "RH" | "SIRH" | "OTHER"
+  experienceRequired String
+
+  salaryMin          Int?
+  salaryMax          Int?
+
+  location           String
+  remoteAllowed      Boolean  @default(false)
+  status             String   @default("OPEN") // "OPEN" | "CLOSED" | "FILLED"
+
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  applications       JobApplication[]
+}
+
+// ---------------------------------------------------------------------------
+// Appointment : rendez-vous pris via le widget de booking du front.
+// Pour les bookings "invités", on auto-crée un User CANDIDATE sans passwordHash
+// (il pourra activer son compte via un lien de reset plus tard).
+// ---------------------------------------------------------------------------
+model Appointment {
+  id              String   @id @default(cuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  type            String   // "PHONE" | "VIDEO" | "OFFICE"
+  scheduledAt     DateTime
+  durationMinutes Int      @default(20)
+  status          String   @default("SCHEDULED") // "SCHEDULED" | "CONFIRMED" | "CANCELLED" | "COMPLETED" | "NO_SHOW"
+  notes           String?
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+// ---------------------------------------------------------------------------
+// JobApplication : candidature d'un candidat à une offre d'emploi.
+// On copie les informations (firstName, lastName, email...) au moment de la
+// candidature pour être robuste aux modifications ultérieures du profil
+// Candidate (ou si le Candidate est supprimé).
+// ---------------------------------------------------------------------------
+model JobApplication {
+  id          String     @id @default(cuid())
+  jobId       String
+  job         Job        @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  candidateId String?
+  candidate   Candidate? @relation(fields: [candidateId], references: [id], onDelete: SetNull)
+
+  email       String
+  firstName   String
+  lastName    String
+  phone       String?
+  message     String?    // pitch / lettre courte
+  cvUrl       String?
+
+  status      String     @default("PENDING") // "PENDING" | "REVIEWED" | "ACCEPTED" | "REJECTED"
+
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+}
+
+// ---------------------------------------------------------------------------
+// Contact : demande de contact via le formulaire public (ou newsletter).
+// Persisté pour le futur dashboard admin.
+// ---------------------------------------------------------------------------
+model Contact {
+  id        String   @id @default(cuid())
+  firstName String?
+  lastName  String?
+  email     String
+  subject   String?
+  message   String
+  type      String   @default("GENERAL") // "GENERAL" | "NEWSLETTER"
+  ip        String?
+  handled   Boolean  @default(false)
+  createdAt DateTime @default(now())
+}

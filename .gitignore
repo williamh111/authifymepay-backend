@@ -1,0 +1,57 @@
+# -----------------------------------------------------------------------------
+# .gitignore — Fichiers et dossiers à exclure du dépôt Git.
+# -----------------------------------------------------------------------------
+
+# Dépendances npm (root + sous-projets)
+node_modules/
+admin/node_modules/
+
+# Build de production du dashboard admin (régénéré via npm run admin:build)
+admin/dist/
+
+# Variables d'environnement : ne JAMAIS committer les secrets.
+# Seul .env.example (template sans valeurs sensibles) est versionné.
+.env
+.env.local
+.env.*.local
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Artefacts de build
+dist/
+build/
+
+# Couverture et rapports de tests
+coverage/
+.nyc_output/
+
+# IDE & OS
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Base de données locale SQLite (incluant journaux WAL/SHM)
+prisma/*.db*
+
+# Fichiers uploadés par les candidats (CV PDF via POST /api/candidates/:id/cv).
+# Le dossier est recréé à chaque démarrage par le middleware upload.
+uploads/
+
+# Archives temporaires
+*.zip
+*.tar.gz
+
+# -----------------------------------------------------------------------------
+# Copie locale du frontend, utilisée uniquement comme référence d'analyse.
+# Ce dossier NE DOIT PAS être publié sur le dépôt portfolio public.
+# -----------------------------------------------------------------------------
+references/
