@@ -41,6 +41,7 @@ model User {
   candidate    Candidate?
   company      Company?
   appointments Appointment[]
+  articles     Article[]
 }
 
 // ---------------------------------------------------------------------------
@@ -109,28 +110,45 @@ model Company {
 
 // ---------------------------------------------------------------------------
 // Job : offre d'emploi publiée par une entreprise cliente.
+//
+// Deux dimensions orthogonales :
+//   - status              : état du recrutement (OPEN / CLOSED / FILLED)
+//   - publicationStatus   : état de publication sur le site (DRAFT / PUBLISHED)
+// Une offre n'est visible publiquement QUE si publicationStatus = "PUBLISHED"
+// ET status = "OPEN".
 // ---------------------------------------------------------------------------
 model Job {
-  id                 String   @id @default(cuid())
-  companyId          String
-  company            Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  id                 String    @id @default(cuid())
+  slug               String    @unique
+  companyId          String?
+  company            Company?  @relation(fields: [companyId], references: [id], onDelete: SetNull)
 
   title              String
   description        String
-  roleType           String   // "PAIE" | "RH" | "SIRH" | "OTHER"
-  experienceRequired String
+  missions           String?   // multilignes, splittées sur \n à la génération
+  roleType           String    // "PAIE" | "RH" | "SIRH" | "OTHER"
+  experienceRequired String?
+  level              String?   // "Junior", "Confirmé", "Senior", "Manager", "Direction"
+  contractType       String?   // "CDI", "CDI - Cadre", "CDD", "Freelance", etc.
 
   salaryMin          Int?
   salaryMax          Int?
+  salaryDisplay      String?   // texte libre pour l'affichage : "42-45 k€"
 
   location           String
-  remoteAllowed      Boolean  @default(false)
-  status             String   @default("OPEN") // "OPEN" | "CLOSED" | "FILLED"
+  remoteAllowed      Boolean   @default(false)
 
-  createdAt          DateTime @default(now())
-  updatedAt          DateTime @updatedAt
+  status             String    @default("OPEN")     // OPEN | CLOSED | FILLED (recrutement)
+  publicationStatus  String    @default("DRAFT")    // DRAFT | PUBLISHED (site)
+  publishedAt        DateTime?
+
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
 
   applications       JobApplication[]
+
+  @@index([slug])
+  @@index([publicationStatus, status])
 }
 
 // ---------------------------------------------------------------------------
@@ -194,4 +212,34 @@ model Contact {
   ip        String?
   handled   Boolean  @default(false)
   createdAt DateTime @default(now())
+}
+
+// ---------------------------------------------------------------------------
+// Article : article de blog/actualité publié sur info.html (front legacy).
+// Le content est du HTML brut sanitisé côté backend (sanitize-html) avant
+// stockage. La régénération statique consomme ce HTML directement.
+// ---------------------------------------------------------------------------
+model Article {
+  id            String    @id @default(cuid())
+  slug          String    @unique
+  title         String
+  category      String    // "Paie" | "RH" | "SIRH"
+  tag           String?   // sous-catégorie affichée dans la card ("SMIC", "DSN", etc.)
+  excerpt       String    // 50-400 chars, affiché sur la card
+  content       String    // HTML brut sanitisé
+  readingTime   Int       @default(5)
+  coverImage    String?   // chemin /uploads/articles/xxx.jpg, fallback gradient si null
+
+  status        String    @default("DRAFT") // DRAFT | PUBLISHED
+  publishedAt   DateTime?
+
+  authorId      String?
+  author        User?     @relation(fields: [authorId], references: [id], onDelete: SetNull)
+
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([status, publishedAt])
+  @@index([category])
+  @@index([slug])
 }

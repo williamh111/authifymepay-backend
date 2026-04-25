@@ -21,11 +21,14 @@ const multer = require('multer');
 
 const { ValidationError } = require('../utils/errors');
 
-const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 Mo
+const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 Mo (CV)
+const MAX_IMAGE_SIZE = 2 * 1024 * 1024; // 2 Mo (cover image article)
 const CV_DIR = path.join(process.cwd(), 'uploads', 'cvs');
+const ARTICLE_IMG_DIR = path.join(process.cwd(), 'uploads', 'articles');
 
-// Création du dossier au chargement du module (no-op s'il existe déjà).
+// Création des dossiers au chargement du module (no-op s'ils existent déjà).
 fs.mkdirSync(CV_DIR, { recursive: true });
+fs.mkdirSync(ARTICLE_IMG_DIR, { recursive: true });
 
 const storage = multer.diskStorage({
   destination: (req, file, cb) => cb(null, CV_DIR),
@@ -111,9 +114,46 @@ function uploadCandidatureFiles(req, res, next) {
   });
 }
 
+// --- Upload cover image d'article ---------------------------------------
+// JPG / PNG / WebP, 2 Mo max. Stockage dans uploads/articles/.
+const ARTICLE_IMG_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+
+const articleImageStorage = multer.diskStorage({
+  destination: (req, file, cb) => cb(null, ARTICLE_IMG_DIR),
+  filename: (req, file, cb) => {
+    const ext = path.extname(file.originalname).toLowerCase() || '.jpg';
+    cb(null, `${crypto.randomUUID()}${ext}`);
+  },
+});
+
+function articleImageFileFilter(req, file, cb) {
+  if (ARTICLE_IMG_MIMES.has(file.mimetype)) return cb(null, true);
+  return cb(new ValidationError('Format invalide. Formats acceptés : JPG, PNG, WebP.'));
+}
+
+const articleImageUpload = multer({
+  storage: articleImageStorage,
+  limits: { fileSize: MAX_IMAGE_SIZE },
+  fileFilter: articleImageFileFilter,
+});
+
+function uploadArticleCover(req, res, next) {
+  articleImageUpload.single('image')(req, res, (err) => {
+    if (err) return next(toValidationError(err));
+    if (!req.file) {
+      return next(new ValidationError('Aucune image "image" fournie.'));
+    }
+    req.file.publicUrl = `/uploads/articles/${req.file.filename}`;
+    next();
+  });
+}
+
 module.exports = {
   uploadSingleCv,
   uploadCandidatureFiles,
+  uploadArticleCover,
   CV_DIR,
+  ARTICLE_IMG_DIR,
   MAX_FILE_SIZE,
+  MAX_IMAGE_SIZE,
 };

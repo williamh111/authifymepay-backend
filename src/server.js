@@ -37,9 +37,11 @@ const authRoutes = require('./routes/auth.routes');
 const candidatesRoutes = require('./routes/candidates.routes');
 const companiesRoutes = require('./routes/companies.routes');
 const jobsRoutes = require('./routes/jobs.routes');
+const articlesRoutes = require('./routes/articles.routes');
 const appointmentsRoutes = require('./routes/appointments.routes');
 const contactRoutes = require('./routes/contact.routes');
 const statsRoutes = require('./routes/stats.routes');
+const adminRoutes = require('./routes/admin.routes');
 const legacyRoutes = require('./routes/legacy.routes');
 const { generalApiLimiter } = require('./middlewares/rateLimit');
 const { AppError } = require('./utils/errors');
@@ -130,6 +132,8 @@ app.use('/api/jobs', jobsRoutes);
 app.use('/api/appointments', appointmentsRoutes);
 app.use('/api/contact', contactRoutes);
 app.use('/api/stats', statsRoutes);
+app.use('/api/articles', articlesRoutes);
+app.use('/api/admin', adminRoutes);
 
 // Fichiers uploadés (CV), servis en statique read-only.
 // Helmet est déjà passé au-dessus ; on ajoute un en-tête de sécurité
@@ -142,6 +146,20 @@ app.use(
     setHeaders: (res) => {
       res.setHeader('Content-Type', 'application/pdf');
       res.setHeader('Content-Disposition', 'inline');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+    },
+  })
+);
+
+// Cover images d'articles — JPG/PNG/WebP, content-type laissé à express
+// (basé sur l'extension), nosniff pour la sécurité.
+app.use(
+  '/uploads/articles',
+  express.static(path.join(process.cwd(), 'uploads', 'articles'), {
+    index: false,
+    fallthrough: true,
+    maxAge: '7d',
+    setHeaders: (res) => {
       res.setHeader('X-Content-Type-Options', 'nosniff');
     },
   })

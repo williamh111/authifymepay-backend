@@ -52,6 +52,36 @@ const JobStatus = Object.freeze({
   FILLED: 'FILLED',
 });
 
+// Statut de publication site (orthogonal à JobStatus côté recrutement).
+// Une offre est visible publiquement si publicationStatus=PUBLISHED ET status=OPEN.
+const PublicationStatus = Object.freeze({
+  DRAFT: 'DRAFT',
+  PUBLISHED: 'PUBLISHED',
+});
+
+// Catégories d'articles (pile celles affichées sur info.html).
+const ArticleCategory = Object.freeze({
+  PAIE: 'Paie',
+  RH: 'RH',
+  SIRH: 'SIRH',
+});
+
+// Mapping interne RoleType (MAJUSCULE en DB) → libellé FR / data-category.
+// Utilisé par le service de génération statique uniquement.
+const ROLE_TYPE_TO_LABEL = Object.freeze({
+  PAIE: 'Paie & ADP',
+  RH: 'RH',
+  SIRH: 'SIRH',
+  OTHER: 'Autre',
+});
+
+const ROLE_TYPE_TO_CATEGORY_SLUG = Object.freeze({
+  PAIE: 'paie',
+  RH: 'rh',
+  SIRH: 'sirh',
+  OTHER: 'autre',
+});
+
 const AppointmentType = Object.freeze({
   PHONE: 'PHONE',
   VIDEO: 'VIDEO',
@@ -84,8 +114,12 @@ module.exports = {
   WorkMode,
   Availability,
   JobStatus,
+  PublicationStatus,
   AppointmentType,
   AppointmentStatus,
   ApplicationStatus,
   ContactType,
+  ArticleCategory,
+  ROLE_TYPE_TO_LABEL,
+  ROLE_TYPE_TO_CATEGORY_SLUG,
 };

@@ -1,9 +1,7 @@
 // -----------------------------------------------------------------------------
 // src/routes/jobs.routes.js
-// Routes /api/jobs/*
-//
-// Lecture publique (listing + détail). Écriture réservée ADMIN/COMPANY.
-// La candidature /apply est publique mais rate-limitée (anti-spam).
+// Routes /api/jobs/* — listing public, détail par slug, candidature.
+// Le CRUD admin est dans src/routes/admin.routes.js (/api/admin/jobs/*).
 // -----------------------------------------------------------------------------
 
 'use strict';
@@ -11,42 +9,25 @@
 const express = require('express');
 
 const ctrl = require('../controllers/jobs.controller');
-const authenticate = require('../middlewares/authenticate');
-const requireRole = require('../middlewares/requireRole');
 const validate = require('../middlewares/validate');
 const { publicWriteLimiter } = require('../middlewares/rateLimit');
-const { Role } = require('../constants/enums');
 const {
-  createJobSchema,
-  updateJobSchema,
   listJobsQuerySchema,
   applyToJobSchema,
 } = require('../validation/jobs.schemas');
 
 const router = express.Router();
 
-// --- Routes publiques -----------------------------------------------------
-router.get('/', validate(listJobsQuerySchema, 'query'), ctrl.list);
-router.get('/:id', ctrl.getOne);
+// Listing public — uniquement les offres PUBLISHED + OPEN par défaut.
+router.get('/', validate(listJobsQuerySchema, 'query'), ctrl.listPublic);
 
-// POST /api/jobs/:id/apply — public (rate-limité)
+// Candidature à une offre — publique, rate-limitée, par ID (cuid).
+// IMPORTANT : déclarée AVANT /:slug pour éviter qu'apply soit interprété
+// comme un slug. Express matche dans l'ordre, donc /:id/apply passera bien
+// avant /:slug.
 router.post('/:id/apply', publicWriteLimiter, validate(applyToJobSchema), ctrl.apply);
 
-// --- Routes protégées ADMIN/COMPANY ---------------------------------------
-router.post(
-  '/',
-  authenticate,
-  requireRole(Role.ADMIN, Role.COMPANY),
-  validate(createJobSchema),
-  ctrl.create
-);
-router.put(
-  '/:id',
-  authenticate,
-  requireRole(Role.ADMIN, Role.COMPANY),
-  validate(updateJobSchema),
-  ctrl.update
-);
-router.delete('/:id', authenticate, requireRole(Role.ADMIN, Role.COMPANY), ctrl.remove);
+// Détail public par slug — 404 si DRAFT.
+router.get('/:slug', ctrl.getPublicBySlug);
 
 module.exports = router;

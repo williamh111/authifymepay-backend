@@ -20,10 +20,12 @@ const {
   WorkMode,
   Availability,
   JobStatus,
+  PublicationStatus,
   AppointmentType,
   AppointmentStatus,
   ApplicationStatus,
   ContactType,
+  ArticleCategory,
 } = require('../src/constants/enums');
 
 // Mot de passe par défaut pour TOUS les users du seed.
@@ -41,6 +43,7 @@ async function clearDatabase() {
   await prisma.jobApplication.deleteMany();
   await prisma.contact.deleteMany();
   await prisma.appointment.deleteMany();
+  await prisma.article.deleteMany();
   await prisma.job.deleteMany();
   await prisma.candidate.deleteMany();
   await prisma.company.deleteMany();
@@ -187,58 +190,140 @@ async function main() {
   console.log(`✓ Entreprise Groupe Monoprix créée sans compte User (id: ${monoprix.id})`);
 
   // --- Offres d'emploi -----------------------------------------------------
+  // Les 5 offres correspondent à celles affichées en dur sur references/offre.html.
+  // Toutes en publicationStatus=PUBLISHED + status=OPEN sauf la junior (qui
+  // était CLOSED dans le seed historique).
   const jobsData = [
     {
-      companyId: capgemini.id,
-      title: 'Chef de Projet SIRH',
+      slug: 'gestionnaire-paie-senior',
+      companyId: null,
+      title: 'Gestionnaire Paie Senior (H/F)',
       description:
-        "Pilotage de projets d'implémentation SIRH chez des clients grands comptes. Cadrage, conduite du changement, coordination éditeur / intégrateur.",
-      roleType: RoleType.SIRH,
-      experienceRequired: '5-10 ans',
-      salaryMin: 55000,
-      salaryMax: 75000,
-      location: 'Paris (IDF)',
+        "Entreprise confidentielle (+1 000 salariés) en pleine transformation SIRH recherche son/sa Gestionnaire Paie Senior pour piloter la paie de A à Z sur un périmètre stratégique et participer activement au projet de migration de Sage vers Silae, avec une double paie transitoire sur 3 mois.",
+      missions: [
+        'Piloter la paie complète : collecte, contrôle et calcul des bulletins',
+        'Participer à la migration Sage → Silae et piloter la double paie transitoire',
+        'Gérer les situations spécifiques (temps partiel, maladie LD, AT/MP, invalidité)',
+        'Assurer les déclarations sociales et la conformité légale',
+        "Être force de proposition sur l'optimisation des process paie",
+        'Collaborer étroitement avec les équipes Finance et RH',
+      ].join('\n'),
+      roleType: RoleType.PAIE,
+      experienceRequired: '5+ ans',
+      level: 'Senior',
+      contractType: 'CDI — Cadre',
+      salaryMin: 42000,
+      salaryMax: 45000,
+      salaryDisplay: '42-45 k€ annuel',
+      location: 'Paris — Télétravail partiel',
       remoteAllowed: true,
       status: JobStatus.OPEN,
+      publicationStatus: PublicationStatus.PUBLISHED,
+      publishedAt: new Date(),
     },
     {
-      companyId: capgemini.id,
-      title: 'Consultant SIRH Workday',
+      slug: 'gestionnaire-paie-junior',
+      companyId: null,
+      title: 'Gestionnaire Paie Junior (H/F)',
       description:
-        'Intégration et paramétrage Workday HCM / Payroll pour des clients internationaux. Recettes, formation utilisateurs, run post go-live.',
-      roleType: RoleType.SIRH,
-      experienceRequired: '3-7 ans',
-      salaryMin: 50000,
-      salaryMax: 70000,
-      location: 'Paris (IDF) — télétravail possible',
+        "Poste tremplin pour gestionnaire de paie en début de carrière souhaitant monter en compétences sur des conventions complexes. Accompagnement par des experts seniors et exposition à un projet SIRH d'envergure.",
+      missions: [
+        'Préparation et contrôle des bulletins de paie',
+        'Saisie des éléments variables (absences, primes, avantages)',
+        'Gestion des arrêts maladie et IJSS',
+        'Participation aux déclarations sociales',
+        'Support aux collaborateurs sur leurs questions paie',
+      ].join('\n'),
+      roleType: RoleType.PAIE,
+      experienceRequired: '0-3 ans',
+      level: 'Junior',
+      contractType: 'CDI',
+      salaryMin: 30000,
+      salaryMax: 38000,
+      salaryDisplay: '30-38 k€ annuel',
+      location: 'Paris — Télétravail partiel',
       remoteAllowed: true,
       status: JobStatus.OPEN,
+      publicationStatus: PublicationStatus.PUBLISHED,
+      publishedAt: new Date(),
     },
     {
-      companyId: monoprix.id,
-      title: 'Responsable Paie & ADP',
+      slug: 'responsable-paie-adp',
+      companyId: null,
+      title: 'Responsable Paie & ADP (H/F)',
       description:
-        "Management d'une équipe de 5 gestionnaires paie. Périmètre multi-site de 4000 collaborateurs. Fiabilisation et automatisation des processus.",
+        "Groupe retail (+3 000 salariés) recherche son/sa Responsable Paie & ADP pour piloter une équipe de 3 gestionnaires sur un volume de 600 paies/mois. Rôle stratégique avec dimension management et conduite de projets de transformation.",
+      missions: [
+        "Manager une équipe de 3 gestionnaires de paie",
+        '600 paies/mois sur périmètre multi-établissements',
+        'Sécuriser la conformité réglementaire et les contrôles URSSAF',
+        'Piloter les projets paie (SIRH, contrôles, automatisation)',
+        'Être le référent paie pour la direction et les partenaires sociaux',
+      ].join('\n'),
       roleType: RoleType.PAIE,
       experienceRequired: '8+ ans',
-      salaryMin: 60000,
-      salaryMax: 80000,
+      level: 'Manager',
+      contractType: 'CDI — Cadre',
+      salaryMin: 55000,
+      salaryMax: 70000,
+      salaryDisplay: '55-70 k€ annuel',
       location: 'Paris 8e',
       remoteAllowed: false,
       status: JobStatus.OPEN,
+      publicationStatus: PublicationStatus.PUBLISHED,
+      publishedAt: new Date(),
     },
     {
-      companyId: monoprix.id,
-      title: 'Gestionnaire de Paie Junior',
+      slug: 'chef-projet-sirh',
+      companyId: capgemini.id,
+      title: 'Chef de Projet SIRH (H/F)',
       description:
-        'Traitement de la paie mensuelle pour un périmètre de 300 collaborateurs. Gestion des absences, DSN, tableaux de bord.',
-      roleType: RoleType.PAIE,
-      experienceRequired: '1-3 ans',
-      salaryMin: 32000,
-      salaryMax: 38000,
-      location: 'Clichy (92)',
+        "Cabinet de conseil de premier plan recherche son/sa Chef de Projet SIRH pour piloter le déploiement Workday sur un périmètre international (8 000 collaborateurs, 12 pays). Rôle complet : cadrage, conduite du changement, coordination éditeur / intégrateur.",
+      missions: [
+        "Piloter le déploiement Workday HCM/Payroll multi-pays",
+        "Coordonner les workshops fonctionnels avec les key-users métier",
+        'Animer les comités projet et les arbitrages avec la direction',
+        'Garantir le respect du planning, du budget et de la qualité',
+        'Conduite du changement : formation, documentation, accompagnement',
+      ].join('\n'),
+      roleType: RoleType.SIRH,
+      experienceRequired: '5-10 ans',
+      level: 'Projet',
+      contractType: 'CDI — Cadre',
+      salaryMin: 65000,
+      salaryMax: 85000,
+      salaryDisplay: '65-85 k€ annuel',
+      location: 'Lyon',
+      remoteAllowed: true,
+      status: JobStatus.OPEN,
+      publicationStatus: PublicationStatus.PUBLISHED,
+      publishedAt: new Date(),
+    },
+    {
+      slug: 'drh-adjoint',
+      companyId: null,
+      title: 'DRH Adjoint(e) (H/F)',
+      description:
+        "PME tech en hyper-croissance (350 salariés) recherche son/sa DRH Adjoint(e) pour structurer la fonction RH et accompagner le scale-up. Rôle généraliste avec forte dimension stratégique et opérationnelle (CSE, GPEC, SIRH, recrutement).",
+      missions: [
+        'Structurer les processus RH et la politique de rémunération',
+        'Animer les relations avec le CSE et les partenaires sociaux',
+        'Piloter la GPEC et le développement des talents',
+        'Déployer un nouveau SIRH (choix, intégration, conduite du changement)',
+        "Accompagner les managers sur l'ensemble du cycle de vie du collaborateur",
+      ].join('\n'),
+      roleType: RoleType.RH,
+      experienceRequired: '10+ ans',
+      level: 'Direction',
+      contractType: 'CDI — Cadre Dirigeant',
+      salaryMin: 75000,
+      salaryMax: 95000,
+      salaryDisplay: '75-95 k€ annuel',
+      location: 'Bordeaux',
       remoteAllowed: false,
-      status: JobStatus.CLOSED,
+      status: JobStatus.OPEN,
+      publicationStatus: PublicationStatus.PUBLISHED,
+      publishedAt: new Date(),
     },
   ];
 
@@ -246,9 +331,13 @@ async function main() {
   for (const data of jobsData) {
     const job = await prisma.job.create({ data });
     createdJobs.push(job);
-    console.log(`✓ Offre "${job.title}" créée (id: ${job.id}, status: ${job.status})`);
+    console.log(
+      `✓ Offre "${job.title}" créée (slug: ${job.slug}, ${job.publicationStatus})`
+    );
   }
-  const [jobChefSirh, , jobResponsablePaie] = createdJobs;
+  // jobChefSirh + jobResponsablePaie référencés plus bas pour les JobApplication.
+  const jobChefSirh = createdJobs.find((j) => j.slug === 'chef-projet-sirh');
+  const jobResponsablePaie = createdJobs.find((j) => j.slug === 'responsable-paie-adp');
 
   // --- Rendez-vous ---------------------------------------------------------
   const rdvSophie = await prisma.appointment.create({
@@ -330,10 +419,97 @@ async function main() {
   });
   console.log(`✓ Contact newsletter créé (id: ${contactNewsletter.id})`);
 
+  // --- Articles -----------------------------------------------------------
+  // 6 articles tests, mix Paie/RH/SIRH, tous publiés.
+  const articlesData = [
+    {
+      slug: 'smic-2026',
+      title: 'SMIC 2026 : revalorisation à 12,02 € brut de l\'heure',
+      category: ArticleCategory.PAIE,
+      tag: 'SMIC',
+      excerpt:
+        "Au 1er janvier 2026, le SMIC horaire brut passe à 12,02 €, soit une hausse de +1,18 % (décret n°2025-1228 du 17 décembre 2025). Le SMIC mensuel brut atteint 1 823,03 €. Ce qu'il faut mettre à jour dans vos outils dès la première paie de janvier.",
+      content:
+        '<h2>Les nouveaux montants au 1er janvier 2026</h2><p>Le SMIC horaire brut est revalorisé à <strong>12,02 €</strong> au 1er janvier 2026 (+1,18 %).</p><ul><li>SMIC mensuel brut : 1 823,03 €</li><li>SMIC annuel brut : 21 876,36 €</li></ul><h2>À mettre à jour dans vos outils</h2><p>Pensez à reparamétrer vos logiciels de paie avant la clôture de janvier.</p>',
+      readingTime: 5,
+    },
+    {
+      slug: 'dsn-v5',
+      title: 'DSN V5 : ce qui change en 2026',
+      category: ArticleCategory.PAIE,
+      tag: 'DSN',
+      excerpt:
+        "La nouvelle norme DSN V5 entre en vigueur en 2026. Nouveaux blocs, nouveaux contrôles URSSAF, nouveau format de fichier. On vous résume les principales évolutions et les pièges à éviter pour rester conformes.",
+      content:
+        '<h2>Les nouveautés DSN V5</h2><p>La V5 introduit de nouveaux blocs déclaratifs et renforce les contrôles automatisés côté URSSAF.</p><h3>Évolutions principales</h3><ul><li>Nouveaux blocs sur les avantages en nature</li><li>Contrôles renforcés sur les bases assujetties</li><li>Format de fichier ajusté</li></ul>',
+      readingTime: 7,
+    },
+    {
+      slug: 'pass-2026',
+      title: 'Plafond de la Sécurité Sociale 2026 : nouvelles valeurs',
+      category: ArticleCategory.PAIE,
+      tag: 'PASS',
+      excerpt:
+        "Le PASS 2026 est fixé à 47 100 € annuels. Tous les seuils dérivés (PMSS, plafond journalier, etc.) sont revus en conséquence. Notre tableau récapitulatif pour vos paies de janvier.",
+      content:
+        '<h2>PASS 2026</h2><p>Plafond annuel de la Sécurité Sociale fixé à <strong>47 100 €</strong>.</p><ul><li>PMSS (mensuel) : 3 925 €</li><li>Plafond journalier : 216 €</li></ul>',
+      readingTime: 4,
+    },
+    {
+      slug: 'index-egalite-2026',
+      title: 'Index égalité 2026 : nouveau seuil de 85 points',
+      category: ArticleCategory.RH,
+      tag: 'Index égalité',
+      excerpt:
+        "À partir de 2026, les entreprises de plus de 50 salariés doivent atteindre 85 points sur l'Index égalité (au lieu de 75). Pénalités financières en cas de non-conformité après 3 ans. Comment se mettre à niveau.",
+      content:
+        '<h2>Le nouveau seuil de 85 points</h2><p>Le décret du 5 novembre 2025 relève le seuil minimum de l\'Index égalité à <strong>85 points</strong>.</p><h3>Plan d\'action</h3><ol><li>Auditer les écarts de rémunération</li><li>Mettre en place un plan de rattrapage</li><li>Communiquer les indicateurs au CSE</li></ol>',
+      readingTime: 6,
+    },
+    {
+      slug: 'connecteurs-sirh-certifies',
+      title: 'Connecteurs SIRH certifiés : la nouvelle norme AFNOR',
+      category: ArticleCategory.SIRH,
+      tag: 'Certification',
+      excerpt:
+        "AFNOR publie la norme NF Z80-001 sur l'interopérabilité des connecteurs SIRH. Workday, SAP SuccessFactors, Cornerstone : qui est conforme, qui ne l'est pas, et pourquoi ça change vos appels d'offres.",
+      content:
+        '<h2>La norme NF Z80-001</h2><p>Premier référentiel français sur l\'<strong>interopérabilité des connecteurs SIRH</strong>.</p><p>La conformité devient un critère discriminant dans les appels d\'offres publics et privés.</p>',
+      readingTime: 8,
+    },
+    {
+      slug: 'agents-ia-sirh',
+      title: 'Agents IA dans les SIRH : 5 cas d\'usage qui marchent vraiment',
+      category: ArticleCategory.SIRH,
+      tag: 'IA',
+      excerpt:
+        "Au-delà du buzz, voici 5 cas d'usage concrets d'agents IA déjà déployés en production dans des SIRH français : extraction CV, qualification candidat, génération de fiches de poste, suivi DSN, support RH self-service.",
+      content:
+        '<h2>Cinq cas d\'usage en production</h2><ol><li><strong>Extraction CV</strong> : passage de 20 min à 30 sec par profil</li><li><strong>Qualification candidat</strong> : pré-screening conversationnel</li><li><strong>Génération de fiches de poste</strong></li><li><strong>Suivi DSN</strong> : détection d\'anomalies</li><li><strong>Support RH self-service</strong></li></ol>',
+      readingTime: 9,
+    },
+  ];
+
+  let articleCount = 0;
+  for (const data of articlesData) {
+    const article = await prisma.article.create({
+      data: {
+        ...data,
+        status: PublicationStatus.PUBLISHED,
+        publishedAt: new Date(),
+        authorId: admin.id,
+      },
+    });
+    articleCount += 1;
+    console.log(
+      `✓ Article "${article.title.slice(0, 50)}…" créé (slug: ${article.slug}, ${article.category})`
+    );
+  }
+
   // --- Récap ---------------------------------------------------------------
   console.log('');
   console.log(
-    `🎉 Seed terminé. 1 admin, 3 candidats, 2 entreprises, ${createdJobs.length} jobs, 2 RDV, 2 candidatures, 2 contacts.`
+    `🎉 Seed terminé. 1 admin, 3 candidats, 2 entreprises, ${createdJobs.length} jobs, 2 RDV, 2 candidatures, 2 contacts, ${articleCount} articles.`
   );
   console.log(`🔐 Mot de passe commun pour tester /api/auth/login : ${SEED_PASSWORD}`);
 }
