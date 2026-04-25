@@ -60,7 +60,31 @@ Le serveur Express empile 5 couches sur le port 3000, dans cet ordre strict (l'o
 
 Côté code, architecture classique en couches : **routes → controllers → services → Prisma**. Les controllers ne font que de l'interface HTTP (parse `req`, format `res`), toute la logique métier est dans les services. Ça m'a permis de partager le même service layer entre les endpoints REST `/api/*` et les shims `/send-*.php` — zéro duplication.
 
-Les schémas Prisma côté métier : `User` (auth), `Candidate`, `Company`, `Job`, `Appointment`, `JobApplication`, `Contact`. Les FK ont `onDelete: Cascade` partout, pour que la suppression d'un User déclenche un droit à l'oubli RGPD propre en un SQL.
+Les schémas Prisma côté métier : `User` (auth), `Candidate`, `Company`, `Job`, `Appointment`, `JobApplication`, `Contact`, `Article`. Les FK ont `onDelete: Cascade` partout, pour que la suppression d'un User déclenche un droit à l'oubli RGPD propre en un SQL.
+
+## Génération statique
+
+Le front public (offres et actualités) reste en HTML statique pour préserver le SEO et les rich results Google (JobPosting, Article). Mais derrière le décor, c'est la DB qui est source de vérité — Richard édite ses offres et articles depuis le dashboard admin, et un service de templating régénère les fichiers dans `references/` au moment de la publication.
+
+L'architecture est en 3 couches :
+
+1. **DB** (Prisma) — `Job` et `Article` avec un champ `publicationStatus DRAFT|PUBLISHED` orthogonal au statut de recrutement. Une offre n'est visible publiquement que si `publicationStatus=PUBLISHED ET status=OPEN`.
+2. **Templates** — `references/offres/_template.html` et `references/_article-template.html` contiennent le HTML squelette avec des placeholders `{{title}}`, `{{slug}}`, etc. + des marqueurs conditionnels `<!-- IF_X_START -->...<!-- IF_X_END -->`.
+3. **Service de génération** ([src/services/staticGenerator.service.js](src/services/staticGenerator.service.js)) — quatre fonctions : `regenerateOffresPage()` (compteurs hero + bloc `<div id="offresList">` dans `offre.html`), `regenerateInfoPage()` (3 sections par catégorie dans `info.html`), `regenerateOffreDetail(id)` (un fichier par job), `regenerateArticleDetail(id)` (un fichier par article).
+
+Le déclenchement est automatique sur tout `POST /api/admin/jobs/:id/publish`, `POST /api/admin/articles/:id/publish`, et leurs variantes update/delete. Tous les controllers admin appellent en `await ... .catch()` pour ne jamais bloquer la réponse à l'admin si une régénération échoue (un log warn est posé). Régénération manuelle possible via :
+
+```bash
+curl -sS -X POST http://localhost:3000/api/admin/regenerate-static \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"type":"all"}'
+# types acceptés : all | offres | articles | job | article (les deux derniers exigent un id)
+```
+
+Sécurité : seul `role=ADMIN` peut atteindre ces endpoints. Si un marqueur HTML est introuvable dans le fichier source (ex : `<!-- OFFRES_LIST_START -->` retiré par erreur), le service log un warn et **n'écrit rien** plutôt que d'écrire un fichier corrompu. Le CSS, le hero, la nav, les scripts du `<head>` et tout le reste de la page restent strictement intacts à chaque régénération.
+
+`references/` est gitignoré : la régénération se passe localement chez l'utilisateur (Express). Le repo public ne montre pas le résultat — c'est volontaire pour ne pas embarquer la copie du front legacy dans le portfolio.
 
 ## Installer et lancer
 

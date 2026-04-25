@@ -126,6 +126,9 @@ model Job {
   title              String
   description        String
   missions           String?   // multilignes, splittées sur \n à la génération
+  profile            String?   // section "Votre profil" — multilignes (1 puce par ligne)
+  keyPoints          String?   // section "Ce qui fera la différence" — multilignes
+  whyJoin            String?   // section "Pourquoi nous rejoindre ?" — multilignes
   roleType           String    // "PAIE" | "RH" | "SIRH" | "OTHER"
   experienceRequired String?
   level              String?   // "Junior", "Confirmé", "Senior", "Manager", "Direction"

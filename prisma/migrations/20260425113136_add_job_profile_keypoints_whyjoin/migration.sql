@@ -1,0 +1,4 @@
+-- AlterTable
+ALTER TABLE "Job" ADD COLUMN "keyPoints" TEXT;
+ALTER TABLE "Job" ADD COLUMN "profile" TEXT;
+ALTER TABLE "Job" ADD COLUMN "whyJoin" TEXT;
